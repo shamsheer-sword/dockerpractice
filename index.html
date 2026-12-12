@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CinePass — Ticket Booking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --primary: #f59e0b;
+            --primary-hover: #d97706;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --available: #334155;
+            --selected: #f59e0b;
+            --booked: #475569;
+            --vip: #8b5cf6;
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            background: rgba(15, 23, 42, 0.9);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            backdrop-filter: blur(10px);
+        }
+        .nav {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo i { color: var(--primary); }
+
+        /* Main Layout */
+        .booking-layout {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 28px;
+            margin-top: 12px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        h2 { font-size: 18px; margin-bottom: 16px; }
+        .label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        /* Movie & Showtime Selectors */
+        .selector-group { margin-bottom: 22px; }
+        .pill-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .pill {
+            background: var(--bg);
+            border: 1px solid var(--surface-light);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .pill:hover { border-color: var(--primary); }
+        .pill.active {
+            background: var(--primary);
+            color: #0f172a;
+            border-color: var(--primary);
+            font-weight: 700;
+        }
+
+        /* Cinema Screen & Seat Grid */
+        .screen-wrap {
+            text-align: center;
+            margin: 28px 0 32px;
+        }
+        .screen {
+            height: 8px;
+            width: 75%;
+            margin: 0 auto 8px;
+            background: linear-gradient(90deg, transparent, #f8fafc, transparent);
+            border-radius: 999px;
+            box-shadow: 0 12px 28px rgba(248, 250, 252, 0.35);
+        }
+        .screen-wrap span {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .seat-map {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .seat-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .row-label {
+            width: 22px;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .seat {
+            width: 32px;
+            height: 30px;
+            border-radius: 7px 7px 3px 3px;
+            background: var(--available);
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            font-size: 11px;
+            color: rgba(255,255,255,0.7);
+            display: grid;
+            place-items: center;
+            transition: 0.15s;
+        }
+        .seat.vip { border-color: var(--vip); }
+        .seat:hover:not(.booked) { transform: scale(1.1); border-color: var(--primary); }
+        .seat.selected {
+            background: var(--selected);
+            color: #0f172a;
+            font-weight: 700;
+            border-color: var(--selected);
+        }
+        .seat.booked {
+            background: var(--booked);
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .aisle { width: 18px; }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; }
+        .box { width: 16px; height: 16px; border-radius: 4px; }
+
+        /* Summary Sidebar */
+        .summary-card {
+            position: sticky;
+            top: 90px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .movie-banner {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .movie-banner img {
+            width: 64px;
+            height: 84px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .movie-banner h3 { font-size: 17px; }
+        .movie-banner p { font-size: 13px; color: var(--muted); }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        .summary-row span:first-child { color: var(--muted); }
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 28px;
+        }
+        .seat-tag {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--primary);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        input[type="text"], input[type="email"] {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--surface-light);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            margin-top: 6px;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .total-box {
+            border-top: 1px dashed rgba(255,255,255,0.15);
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .total-box .amount { color: var(--primary); font-size: 24px; }
+
+        .btn-book {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            background: var(--primary);
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-book:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-book:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Confirmation Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            display: none;
+            place-items: center;
+            padding: 20px;
+            z-index: 100;
+        }
+        .modal-backdrop.open { display: grid; }
+        .ticket-modal {
+            background: #fff;
+            color: #0f172a;
+            max-width: 400px;
+            width: 100%;
+            border-radius: 18px;
+            overflow: hidden;
+            text-align: center;
+        }
+        .ticket-top {
+            background: var(--primary);
+            padding: 24px;
+        }
+        .ticket-top i { font-size: 40px; margin-bottom: 8px; }
+        .ticket-body { padding: 24px; }
+        .ticket-body h3 { font-size: 20px; margin-bottom: 4px; }
+        .ticket-details {
+            background: #f1f5f9;
+            padding: 14px;
+            border-radius: 10px;
+            margin: 16px 0;
+            text-align: left;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .qr-placeholder {
+            font-family: monospace;
+            background: #0f172a;
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            letter-spacing: 2px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 860px) {
+            .booking-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav">
+            <div class="logo"><i class="fas fa-ticket-alt"></i> CinePass</div>
+            <span style="font-size: 13px; color: var(--muted);">Instant E-Ticket Booking</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="booking-layout">
+            
+            <!-- Left: Showtime & Seat Selection -->
+            <section class="panel">
+                <div class="selector-group">
+                    <span class="label">1. Select Movie</span>
+                    <div class="pill-row" id="moviePills"></div>
+                </div>
+
+                <div class="selector-group">
+                    <span class="label">2. Select Date & Showtime</span>
+                    <div class="pill-row" id="timePills"></div>
+                </div>
+
+                <span class="label">3. Choose Your Seats</span>
+                <div class="screen-wrap">
+                    <div class="screen"></div>
+                    <span>Screen This Way</span>
+                </div>
+
+                <div class="seat-map" id="seatMap"></div>
+
+                <div class="legend">
+                    <div class="legend-item"><div class="box" style="background:var(--available)"></div> Standard ($12)</div>
+                    <div class="legend-item"><div class="box" style="background:var(--available); border:1px solid var(--vip)"></div> VIP Recliner ($18)</div>
+                    <div class="legend-item"><div class="box" style="background:var(--selected)"></div> Selected</div>
+                    <div class="legend-item"><div class="box" style="background:var(--booked); opacity:0.4"></div> Sold</div>
+                </div>
+            </section>
+
+            <!-- Right: Booking Summary -->
+            <aside class="panel summary-card">
+                <h2>Booking Summary</h2>
+
+                <div class="movie-banner">
+                    <img id="posterImg" src="" alt="Poster">
+                    <div>
+                        <h3 id="summaryMovie"></h3>
+                        <p id="summaryMeta"></p>
+                    </div>
+                </div>
+
+                <div class="summary-row">
+                    <span>Showtime</span>
+                    <strong id="summaryTime"></strong>
+                </div>
+
+                <div>
+                    <div class="summary-row" style="margin-bottom: 6px;">
+                        <span>Selected Seats (<span id="seatCounter">0</span>)</span>
+                    </div>
+                    <div class="selected-tags" id="selectedTags">
+                        <span style="font-size:13px; color:var(--muted);">Click seats on the map to select</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="label" for="guestName">Full Name</label>
+                    <input type="text" id="guestName" placeholder="e.g., Alex Morgan" required>
+                </div>
+
+                <div>
+                    <label class="label" for="guestEmail">Email for E-Ticket</label>
+                    <input type="email" id="guestEmail" placeholder="alex@example.com" required>
+                </div>
+
+                <div class="total-box">
+                    <span>Total Payable</span>
+                    <span class="amount" id="totalPrice">$0</span>
+                </div>
+
+                <button class="btn-book" id="confirmBtn" disabled>Confirm & Pay</button>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- E-Ticket Confirmation Modal -->
+    <div class="modal-backdrop" id="ticketModal">
+        <div class="ticket-modal">
+            <div class="ticket-top">
+                <i class="fas fa-check-circle"></i>
+                <h2>Booking Confirmed!</h2>
+            </div>
+            <div class="ticket-body">
+                <h3 id="modalMovieTitle"></h3>
+                <p style="font-size:13px; color:#64748b;" id="modalTime"></p>
+                <div class="ticket-details" id="modalDetails"></div>
+                <div class="qr-placeholder" id="bookingRef"></div>
+                <button class="btn-book" onclick="closeTicketModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MOVIES = [
+            { id: 1, title: 'Dune: Part Two', genre: 'Sci-Fi • 2h 46m', poster: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=300&q=80' },
+            { id: 2, title: 'Interstellar IMAX', genre: 'Adventure • 2h 49m', poster: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=300&q=80' },
+            { id: 3, title: 'The Batman', genre: 'Action • 2h 56m', poster: 'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=300&q=80' }
+        ];
+
+        const SHOWTIMES = ['Today, 4:30 PM', 'Today, 7:45 PM', 'Today, 10:30 PM', 'Tomorrow, 6:00 PM'];
+        const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const COLS = 8;
+        const PRE_BOOKED = new Set(['B4', 'B5', 'C3', 'D6', 'D7', 'E2']);
+
+        let selectedMovie = MOVIES[0];
+        let selectedTime = SHOWTIMES[1];
+        let selectedSeats = new Map(); // seatId -> price
+
+        function init() {
+            renderMoviePills();
+            renderTimePills();
+            renderSeatMap();
+            updateSummary();
+        }
+
+        function renderMoviePills() {
+            const container = document.getElementById('moviePills');
+            container.innerHTML = MOVIES.map(m => `
+                <button class="pill ${m.id === selectedMovie.id ? 'active' : ''}" onclick="selectMovie(${m.id})">
+                    ${m.title}
+                </button>
+            `).join('');
+        }
+
+        function renderTimePills() {
+            const container = document.getElementById('timePills');
+            container.innerHTML = SHOWTIMES.map(t => `
+                <button class="pill ${t === selectedTime ? 'active' : ''}" onclick="selectTime('${t}')">
+                    ${t}
+                </button>
+            `).join('');
+        }
+
+        function selectMovie(id) {
+            selectedMovie = MOVIES.find(m => m.id === id);
+            renderMoviePills();
+            updateSummary();
+        }
+
+        function selectTime(time) {
+            selectedTime = time;
+            selectedSeats.clear();
+            renderTimePills();
+            renderSeatMap();
+            updateSummary();
+        }
+
+        function renderSeatMap() {
+            const map = document.getElementById('seatMap');
+            map.innerHTML = ROWS.map((row, rIdx) => {
+                const isVip = rIdx >= 4; // Rows E & F are VIP
+                const price = isVip ? 18 : 12;
+                let seatsHtml = `<span class="row-label">${row}</span>`;
+
+                for (let c = 1; c <= COLS; c++) {
+                    if (c === 5) seatsHtml += `<div class="aisle"></div>`; // Center aisle
+                    const seatId = `${row}${c}`;
+                    const isBooked = PRE_BOOKED.has(seatId);
+                    const isSelected = selectedSeats.has(seatId);
+
+                    seatsHtml += `
+                        <button class="seat ${isVip ? 'vip' : ''} ${isBooked ? 'booked' : ''} ${isSelected ? 'selected' : ''}"
+                                ${isBooked ? 'disabled' : ''}
+                                onclick="toggleSeat('${seatId}', ${price})"
+                                title="${seatId} - $${price} (${isVip ? 'VIP' : 'Standard'})">
+                            ${c}
+                        </button>
+                    `;
+                }
+                return `<div class="seat-row">${seatsHtml}</div>`;
+            }).join('');
+        }
+
+        function toggleSeat(seatId, price) {
+            if (selectedSeats.has(seatId)) {
+                selectedSeats.delete(seatId);
+            } else {
+                selectedSeats.set(seatId, price);
+            }
+            renderSeatMap();
+            updateSummary();
+        }
+
+        function updateSummary() {
+            document.getElementById('posterImg').src = selectedMovie.poster;
+            document.getElementById('summaryMovie').textContent = selectedMovie.title;
+            document.getElementById('summaryMeta').textContent = selectedMovie.genre;
+            document.getElementById('summaryTime').textContent = selectedTime;
+
+            const tagsEl = document.getElementById('selectedTags');
+            const count = selectedSeats.size;
+            document.getElementById('seatCounter').textContent = count;
+
+            if (count === 0) {
+                tagsEl.innerHTML = `<span style="font-size:13px; color:var(--muted);">Click seats on the map to select</span>`;
+            } else {
+                tagsEl.innerHTML = [...selectedSeats.entries()]
+                    .map(([id, price]) => `<span class="seat-tag">${id} ($${price})</span>`)
+                    .join('');
+            }
+
+            const total = [...selectedSeats.values()].reduce((sum, p) => sum + p, 0);
+            document.getElementById('totalPrice').textContent = `$${total}`;
+            document.getElementById('confirmBtn').disabled = count === 0;
+        }
+
+        document.getElementById('confirmBtn').addEventListener('click', () => {
+            const name = document.getElementById('guestName').value.trim();
+            const email = document.getElementById('guestEmail').value.trim();
+
+            if (!name || !email.includes('@')) {
+                alert('Please enter your name and a valid email address.');
+                return;
+            }
+
+            const seatsList = [...selectedSeats.keys()].join(', ');
+            const total = [...selectedSeats.values()].reduce((sum, p) => sum + p, 0);
+            const refCode = 'CP-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+            document.getElementById('modalMovieTitle').textContent = selectedMovie.title;
+            document.getElementById('modalTime').textContent = selectedTime;
+            document.getElementById('modalDetails').innerHTML = `
+                <div><strong>Guest:</strong> ${name}</div>
+                <div><strong>Seats:</strong> ${seatsList}</div>
+                <div><strong>Total Paid:</strong> $${total}</div>
+                <div><strong>Sent to:</strong> ${email}</div>
+            `;
+            document.getElementById('bookingRef').textContent = `BOOKING ID: ${refCode}`;
+            document.getElementById('ticketModal').classList.add('open');
+
+            // Mark newly booked seats as sold
+            selectedSeats.forEach((_, id) => PRE_BOOKED.add(id));
+            selectedSeats.clear();
+            renderSeatMap();
+            updateSummary();
+        });
+
+        function closeTicketModal() {
+            document.getElementById('ticketModal').classList.remove('open');
+        }
+
+        init();
+    </script>
+</body>
+</html>
